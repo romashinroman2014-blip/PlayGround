@@ -25,8 +25,46 @@ const shardPositions=[[0,-10],[25,23],[-18,32]];
 shardPositions.forEach((p,i)=>{const g=new THREE.Group();const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.75,0),new THREE.MeshStandardMaterial({color:i===0?0xffd75a:i===1?0x74d7dc:0xf0a45d,emissive:0x553300,roughness:.35,metalness:.3}));gem.castShadow=true;g.add(gem);const ring=new THREE.Mesh(new THREE.TorusGeometry(.95,.08,8,24),mat(0xddd7a3));ring.rotation.x=Math.PI/2;g.add(ring);g.position.set(p[0],1.5,p[1]);g.userData.item=true;scene.add(g);items.push(g)});
 // shrine / objective
 const shrine=new THREE.Mesh(new THREE.CylinderGeometry(3,4,2.2,8),mat(0xaaa68c));shrine.position.set(-12,.1,44);shrine.castShadow=true;scene.add(shrine);const shrineGem=new THREE.Mesh(new THREE.OctahedronGeometry(1.2),new THREE.MeshStandardMaterial({color:0xbfd9cf,emissive:0x18372f}));shrineGem.position.set(-12,3,44);scene.add(shrineGem);
-// character
-const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.1,4,8),mat(0x315c52));body.position.y=1.35;body.castShadow=true;player.add(body);const pack=new THREE.Mesh(new THREE.BoxGeometry(.9,.8,.35),mat(0x9a633a));pack.position.set(0,1.35,-.52);player.add(pack);const head=new THREE.Mesh(new THREE.SphereGeometry(.48,12,8),mat(0xdcae7c));head.position.y=2.45;head.castShadow=true;player.add(head);const hat=new THREE.Mesh(new THREE.CylinderGeometry(.68,.68,.12,12),mat(0xb57c42));hat.position.y=2.82;player.add(hat);scene.add(player);player.position.set(0,0,0);
+// detailed human explorer
+const player=new THREE.Group();
+const bootsMat=mat(0x3b3028),skinMat=mat(0xd7a47a),shirtMat=mat(0x315c52),trousersMat=mat(0x6a4b32),hairMat=mat(0x3a2418);
+function addPlayerPart(geo,material,x,y,z){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;player.add(m);return m}
+const torso=addPlayerPart(new THREE.CapsuleGeometry(.48,1.05,5,8),shirtMat,0,1.48,0);
+addPlayerPart(new THREE.SphereGeometry(.43,12,8),skinMat,0,2.58,0);
+addPlayerPart(new THREE.SphereGeometry(.45,12,6),hairMat,0,2.82,-.02).scale.set(1,0.45,1);
+addPlayerPart(new THREE.CylinderGeometry(.7,.7,.12,14),mat(0xb57c42),0,2.9,0);
+addPlayerPart(new THREE.BoxGeometry(.2,.25,.12),hairMat,-.48,2.45,0);
+addPlayerPart(new THREE.BoxGeometry(.2,.25,.12),hairMat,.48,2.45,0);
+addPlayerPart(new THREE.CapsuleGeometry(.13,.72,4,6),shirtMat,-.68,1.58,0);
+addPlayerPart(new THREE.CapsuleGeometry(.13,.72,4,6),shirtMat,.68,1.58,0);
+addPlayerPart(new THREE.CapsuleGeometry(.16,.82,4,6),trousersMat,-.28,.55,0);
+addPlayerPart(new THREE.CapsuleGeometry(.16,.82,4,6),trousersMat,.28,.55,0);
+addPlayerPart(new THREE.BoxGeometry(.38,.18,.55),bootsMat,-.28,.12,.1);
+addPlayerPart(new THREE.BoxGeometry(.38,.18,.55),bootsMat,.28,.12,.1);
+addPlayerPart(new THREE.BoxGeometry(.82,.75,.32),mat(0x9a633a),0,1.55,-.5);
+// sword and shield
+const sword=new THREE.Group();const blade=new THREE.Mesh(new THREE.BoxGeometry(.09,1.45,.05),new THREE.MeshStandardMaterial({color:0xdde3df,metalness:.8,roughness:.22}));blade.position.y=.55;blade.castShadow=true;sword.add(blade);const guard=new THREE.Mesh(new THREE.BoxGeometry(.55,.09,.09),mat(0xb6a64c));guard.position.y=-.12;sword.add(guard);sword.position.set(.78,1.3,.05);sword.rotation.z=-.12;player.add(sword);
+const shield=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.12,10),mat(0x7e342e));shield.rotation.x=Math.PI/2;shield.position.set(-.78,1.45,.28);shield.castShadow=true;player.add(shield);
+scene.add(player);player.position.set(0,0,0);
+// arena boss: The Thorn King
+const boss=new THREE.Group();
+const bossSkin=mat(0x4b6335),bossArmor=mat(0x252d22),bossGlow=new THREE.MeshStandardMaterial({color:0xa9d65b,emissive:0x55751c,roughness:.55});
+function addBossPart(geo,material,x,y,z){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;boss.add(m);return m}
+addBossPart(new THREE.CapsuleGeometry(1.05,1.7,6,10),bossArmor,0,2.15,0);
+addBossPart(new THREE.SphereGeometry(.95,12,8),bossSkin,0,4.05,0);
+for(let i=0;i<7;i++){const horn=new THREE.Mesh(new THREE.ConeGeometry(.18,.9,5),mat(0x9b9b72));const a=i/7*Math.PI*2;horn.position.set(Math.cos(a)*.78,4.45,Math.sin(a)*.78);horn.rotation.z=Math.cos(a)*.75;horn.rotation.x=-Math.sin(a)*.75;horn.castShadow=true;boss.add(horn)}
+addBossPart(new THREE.CapsuleGeometry(.28,1.7,5,8),bossSkin,-1.35,2.3,0).rotation.z=.18;
+addBossPart(new THREE.CapsuleGeometry(.28,1.7,5,8),bossSkin,1.35,2.3,0).rotation.z=-.18;
+addBossPart(new THREE.BoxGeometry(1.7,.28,.28),bossGlow,-1.95,1.15,.25).rotation.z=.2;
+addBossPart(new THREE.BoxGeometry(1.7,.28,.28),bossGlow,1.95,1.15,.25).rotation.z=-.2;
+addBossPart(new THREE.BoxGeometry(.55,.25,.7),bossSkin,-.5,.45,.15);
+addBossPart(new THREE.BoxGeometry(.55,.25,.7),bossSkin,.5,.45,.15);
+const bossCrown=addBossPart(new THREE.TorusGeometry(.95,.13,8,16),bossGlow,0,4.72,0);bossCrown.rotation.x=Math.PI/2;
+boss.position.set(-12,0,-48);boss.rotation.y=Math.PI;scene.add(boss);
+let bossHealth=5,bossDefeated=false,bossAttackCooldown=0,swingTimer=0;
+const arena=new THREE.Mesh(new THREE.CylinderGeometry(10,10,.12,32),mat(0x5d4c3a));arena.position.set(-12,.06,-48);arena.receiveShadow=true;scene.add(arena);
+for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const pillar=new THREE.Mesh(new THREE.BoxGeometry(.8,2.4,.8),mat(i%2?0x7d7658:0x4d5d43));pillar.position.set(-12+Math.cos(a)*10,1.2,-48+Math.sin(a)*10);pillar.castShadow=true;scene.add(pillar)}
+const bossHud=document.createElement('div');bossHud.id='bossHud';bossHud.style.cssText='position:absolute;left:50%;bottom:86px;transform:translateX(-50%);width:min(300px,60vw);text-align:center;opacity:0;transition:.25s';bossHud.innerHTML='<b style="text-shadow:0 2px 3px #000">THE THORN KING</b><div id="bossBarWrap" style="height:12px;margin-top:6px;border:2px solid rgba(255,255,255,.7);border-radius:8px;background:rgba(20,20,20,.7);overflow:hidden"><div id="bossBar" style="height:100%;width:100%;background:#a6d45a"></div></div>';document.querySelector('#hud').appendChild(bossHud);
 const keys={},touchMove={x:0,y:0};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let coins=0,collected=0,angle=Math.PI,yaw=0,last=performance.now(),noticeTimer,completed=false;
 function notice(t){hud.notice.textContent=t;hud.notice.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>hud.notice.classList.remove('show'),1800)}
@@ -37,13 +75,22 @@ function interact(){
   if(target!==null){
     items[target].visible=false;collected++;coins+=25;
     hud.count.textContent=`${collected} / 3 ITEMS`;hud.coins.textContent=coins;
-    if(collected===3){hud.quest.textContent='Return the shards to the hill shrine';notice('All shards found — reach the hill shrine')}
+    if(collected===3){hud.quest.textContent='Defeat the Thorn King at the northern arena';notice('All shards found — face the Thorn King')}
     else notice('Compass shard recovered');
-  }else if(collected===3&&player.position.distanceTo(new THREE.Vector3(-12,0,44))<6){
+  }else if(collected===3&&!bossDefeated&&player.position.distanceTo(boss.position)<3.2){
+    bossHealth--;swingTimer=.35;
+    document.querySelector('#bossBar').style.width=`${Math.max(0,bossHealth/5*100)}%`;
+    if(bossHealth<=0){
+      bossDefeated=true;coins+=150;hud.coins.textContent=coins;boss.visible=false;bossHud.style.opacity='0';
+      hud.quest.textContent='Return the shards to the hill shrine';notice('Thorn King defeated — restore the shrine');
+    }else notice(`Boss hit — ${bossHealth} strikes remain`);
+  }else if(bossDefeated&&player.position.distanceTo(new THREE.Vector3(-12,0,44))<6){
     completed=true;coins+=100;hud.coins.textContent=coins;
     hud.quest.textContent='The frontier is restored';notice('SHRINE RESTORED — Frontier complete');
     shrineGem.scale.setScalar(1.8);shrineGem.material.emissive.setHex(0xffd75a);
     document.querySelector('#completion').classList.add('show');
+  }else if(collected===3&&!bossDefeated&&player.position.distanceTo(boss.position)<14){
+    notice('Press INTERACT or E to strike the boss');
   }
 }
 const action=$('#action');action.addEventListener('pointerdown',e=>{e.preventDefault();interact()});
@@ -58,4 +105,16 @@ let lookTouch=null,lastLook=0;renderer.domElement.addEventListener('pointerdown'
 function animate(now){const dt=Math.min(.033,(now-last)/1000);last=now;let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+touchMove.x,my=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-touchMove.y;
   const len=Math.hypot(mx,my);if(len>.08){mx/=len;my/=len;const sp=7.2;const dx=mx*Math.cos(yaw)-my*Math.sin(yaw),dz=mx*Math.sin(yaw)+my*Math.cos(yaw);player.position.x+=dx*sp*dt;player.position.z+=dz*sp*dt;player.position.x=Math.max(-64,Math.min(64,player.position.x));player.position.z=Math.max(-64,Math.min(64,player.position.z));player.rotation.y=Math.atan2(dx,dz)}
   items.forEach((it,i)=>{if(it.visible){it.rotation.y+=dt*.8;it.position.y=1.5+Math.sin(now*.003+i)*.22}});shrineGem.rotation.y+=dt*.5;
+  if(swingTimer>0){swingTimer-=dt;sword.rotation.z=-1.15+swingTimer*2.2}else sword.rotation.z=-.12;
+  if(collected===3&&!bossDefeated){
+    const bossDistance=player.position.distanceTo(boss.position);
+    bossHud.style.opacity=bossDistance<15?'1':'0';
+    if(bossDistance<12){
+      const dir=boss.position.clone().sub(player.position).setY(0).normalize();boss.rotation.y=Math.atan2(dir.x,dir.z);
+      if(bossDistance>3.1){boss.position.addScaledVector(dir,dt*.9)}
+      bossAttackCooldown-=dt;
+      if(bossDistance<2.8&&bossAttackCooldown<=0){bossAttackCooldown=2.2;notice('The Thorn King attacks! Keep moving')}
+      bossCrown.rotation.z+=dt*.8;
+    }
+  }
   const targetYaw=yaw;const dist=10;const cp=new THREE.Vector3(player.position.x+Math.sin(targetYaw)*dist,7.5,player.position.z+Math.cos(targetYaw)*dist);camera.position.lerp(cp,.08);camera.lookAt(player.position.x,1.5,player.position.z);angle+=dt*.05;renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
