@@ -1,64 +1,45 @@
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-ctx.imageSmoothingEnabled=false;
-const W=960,H=600;
-const keys={},touch={};
-let game;
-const rand=(a,b)=>a+Math.random()*(b-a);
-function reset(){
-  game={state:'play',time:0,shake:0,hasKey:false,won:false,heartCooldown:0,
-    player:{x:480,y:300,r:15,hp:6,dir:'down',swing:0,inv:0,step:0},
-    boss:{x:480,y:145,r:29,hp:8,active:false,dead:false,dir:1,shoot:1.2,hit:0},
-    key:{x:480,y:470,taken:false},
-    walls:[{x:0,y:0,w:960,h:60},{x:0,y:540,w:960,h:60},{x:0,y:0,w:60,h:600},{x:900,y:0,w:60,h:600}],
-    pillars:[{x:210,y:210,r:28},{x:750,y:210,r:28},{x:210,y:390,r:28},{x:750,y:390,r:28}],
-    projectiles:[],slashes:[],sparks:[]};
-}
-reset();
-addEventListener('keydown',e=>{keys[e.key.toLower?e.key.toLowerCase():e.key]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' ','z','x'].includes(e.key.toLower()))e.prevent;e.prevent;if(game.state!=='play'&&(e.key===' '||e.key==='Enter'||e.key==='z'))reset();});
-addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
-function held(k){return keys[k]||touch[k]}
-canvas.addEventListener('pointerdown',e=>{e.preventDefault();const r=canvas.getBoundingRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(y>520){touch[e.pointerId]={x,y};return} const p=game.player;if(y<p.y-45)touch.up=1;else if(y>p.y+45)touch.down=1;else if(x<p.x-45)touch.left=1;else if(x>p.x+45)touch.right=1;else touch.swing=1});
-canvas.addEventListener('pointerup',()=>{Object.keys(touch).forEach(k=>delete touch[k])});
-canvas.addEventListener('contextmenu',e=>e.preventDefault());
-function circleRect(cx,cy,r,x,y,w,h){const nx=Math.max(x,Math.min(cx,x+w)),ny=Math.max(y,Math.min(cy,y+h));return (cx-nx)**2+(cy-ny)**2<r*r}
-function blocked(p,nx,ny){for(const w of game.walls)if(circleRect(nx,ny,p.r,w.x,w.y,w.w,w.h))return true;for(const q of game.pillars)if(Math.hypot(nx-q.x,ny-q.y)<p.r+q.r)return true;return nx<p.r+60||nx>900-p.r||ny<p.r+60||ny>540-p.r}
-function norm(a,b){const d=Math.hypot(a,b)||1;return [a/d,b/d]}
-function hurtPlayer(){const p=game.player;if(p.inv<=0){p.hp--;p.inv=1.1;game.shake=10;if(p.hp<=0)game.state='lost'}}
-function update(dt){
-  if(game.state!=='play')return;
-  game.time+=dt;game.shake=Math.max(0,game.shake-dt*30);game.heartCooldown-=dt;
-  const p=game.player;p.inv=Math.max(0,p.inv-dt);p.swing=Math.max(0,p.swing-dt);
-  let dx=(held('d')||held('arrowright')||held('right')?1:0)-(held('a')||held('arrowleft')||held('left')?1:0);
-  let dy=(held('s')||held('arrowdown')||held('down')?1:0)-(held('w')||held('arrowup')||held('up')?1:0);
-  if(dx||dy){const [nx,ny]=norm(dx,dy);const sp=170*p.inv>0?0.9:1;p.step+=dt*10;if(!blocked(p,p.x+nx*sp*dt,p.y))p.x+=nx*sp*dt;if(!blocked(p,p.x,p.y+ny*sp*dt))p.y+=ny*sp*dt;if(Math.abs(nx)>Math.abs(ny))p.dir=nx>0?'right':'left';else p.dir=ny>0?'down':'up'}
-  if((held(' ')||held('z')||held('x')||held('swing'))&&p.swing<=0){p.swing=.22;game.slashes.push({x:p.x,y:p.y,dir:p.dir,t:.18,hit:false});touch.swing=false}
-  for(const s of game.slashes){s.t-=dt;if(!s.hit){let sx=p.x+(p.dir==='right'?45:p.dir==='left'?-45:0),sy=p.y+(p.dir==='down'?45:p.dir==='up'?-45:0);const b=game.boss;if(!b.dead&&b.active&&Math.hypot(sx-b.x,sy-b.y)<b.r+35){b.hp--;b.hit=.15;s.hit=true;game.shake=7;for(let i=0;i<8;i++)game.sparks.push({x:b.x,y:b.y,vx:rand(-120,120),vy:rand(-120,120),t:.5});if(b.hp<=0){b.dead=true;game.won=true;game.state='won'}}}}
-  game.slashes=game.slashes.filter(s=>s.t>0);
-  for(const sp of game.sparks){sp.x+=sp.vx*dt;sp.y+=sp.vy*dt;sp.t-=dt}game.sparks=game.sparks.filter(s=>s.t>0);
-  if(!game.key.taken&&Math.hypot(p.x-game.key.x,p.y-game.key.y)<30){game.key.taken=true;game.hasKey=true;game.boss.active=true}
-  const b=game.boss;b.hit=Math.max(0,b.hit-dt);
-  if(b.active&&!b.dead){const dxp=p.x-b.x,dyp=p.y-b.y,d=Math.hypot(dxp,dyp)||1;if(d>270)b.x+=dxp/d*55*dt,b.y+=dyp/d*55*dt;else if(d<210)b.x-=dxp/d*45*dt,b.y-=dyp/d*45*dt;b.shoot-=dt;if(b.shoot<=0){b.shoot=Math.max(.55,1.15-b.hp*.04);for(let i=0;i<3;i++){const ang=Math.atan2(dyp,dxp)+(i-1)*.32;game.projectiles.push({x:b.x,y:b.y,vx:Math.cos(ang)*150,vy:Math.sin(ang)*150,r:7,t:4})}}}
-  for(const q of game.projectiles){q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt;if(Math.hypot(q.x-p.x,q.y-p.y)<q.r+p.r) {q.t=0;hurtPlayer()} for(const w of game.walls)if(circleRect(q.x,q.y,q.r,w.x,w.y,w.w,w.h)){q.t=0} for(const pp of game.pillars)if(Math.hypot(q.x-pp.x,q.y-pp.y)<q.r+pp.r){q.t=0}}game.projectiles=game.projectiles.filter(q=>q.t>0);
-}
-function pixelRect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
-function heart(x,y,on){pixelRect(x+3,y+2,4,3,on?'#b52b35':'#4b3034');pixelRect(x+9,y+2,4,3,on?'#b52b35':'#4b3034');ctx.fillStyle=on?'#e44d5c':'#4b3034';ctx.beginPath();ctx.moveTo(x,y+5);ctx.lineTo(x+16,y+5);ctx.lineTo(x+8,y+16);ctx.fill()}
-function draw(){ctx.save();if(game.shake)ctx.translate(rand(-game.shake,game.shake),rand(-game.shake,game.shake));
-  ctx.fillStyle='#181d20';ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#252f31';ctx.fillRect(60,60,840,480);
-  ctx.strokeStyle='#3a4846';ctx.lineWidth=2;for(let x=60;x<900;x+=40){ctx.beginPath();ctx.moveTo(x,60);ctx.lineTo(x,540);ctx.stroke()}for(let y=60;y<540;y+=40){ctx.beginPath();ctx.moveTo(60,y);ctx.lineTo(900,y);ctx.stroke()}
-  pixelRect(0,0,960,60,'#5a5a46');pixelRect(0,540,960,60,'#4a4a3a');pixelRect(0,0,60,600,'#555644');pixelRect(900,0,60,600,'#555644');
-  ctx.fillStyle='#6f7158';for(let x=0;x<960;x+=40)ctx.fillRect(x,52+(x%80?4:0),32,8);for(let y=64;y<540;y+=40)ctx.fillRect(52,y,8,32);for(let x=900;x<960;x+=40)ctx.fillRect(x,64+(x%80?4:0),32,8);
-  for(const pp of game.pillars){ctx.fillStyle='#171b1c';ctx.beginPath();ctx.arc(pp.x+4,pp.y+7,pp.r,0,7);ctx.fill();ctx.fillStyle='#77705a';ctx.beginPath();ctx.arc(pp.x,pp.y,pp.r,0,7);ctx.fill();ctx.fillStyle='#aaa17c';ctx.beginPath();ctx.arc(pp.x-6,pp.y-8,pp.r*.58,0,7);ctx.fill();ctx.fillStyle='#686650';ctx.fillRect(pp.x-15,pp.y+9,30,12)}
-  if(!game.key.taken){const k=game.key;ctx.save();ctx.translate(k.x,k.y+Math.sin(game.time*4)*3);ctx.fillStyle='#d9bd43';ctx.beginPath();ctx.arc(-7,0,8,0,7);ctx.fill();ctx.fillStyle='#302b20';ctx.beginPath();ctx.arc(-7,0,3,0,7);ctx.fill();pixelRect(-1,-3,18,6,'#d9bd43');pixelRect(10,-3,5,12,'#d9bd43');ctx.restore()}
-  for(const sp of game.sparks){ctx.globalAlpha=Math.max(0,sp.t/.5);pixelRect(sp.x-3,sp.y-3,6,6,'#ffdf72')}ctx.globalAlpha=1;
-  const b=game.boss;if(!b.dead){ctx.fillStyle=b.hit?'#f1d2b0':'#8c2d38';ctx.beginPath();ctx.ellipse(b.x,b.y,b.r,b.r*.82,0,0,7);ctx.fill();ctx.fillStyle='#b94a50';ctx.beginPath();ctx.ellipse(b.x,b.y-8,b.r*.75,b.r*.55,0,0,7);ctx.fill();ctx.fillStyle='#301419';ctx.fillRect(b.x-18,b.y-11,8,7);ctx.fillRect(b.x+10,b.y-11,8,7);ctx.fillStyle='#f1cf76';ctx.fillRect(b.x-15,b.y-9,3,3);ctx.fillRect(b.x+12,b.y-9,3,3);ctx.fillStyle='#5b181f';ctx.fillRect(b.x-12,b.y+8,24,8)}
-  for(const q of game.projectiles){ctx.fillStyle='#1a1218';ctx.beginPath();ctx.arc(q.x,q.y,q.r+3,0,7);ctx.fill();ctx.fillStyle='#ef5b43';ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,7);ctx.fill();ctx.fillStyle='#ffd45b';ctx.beginPath();ctx.arc(q.x-2,q.y-2,3,0,7);ctx.fill()}
-  const p=game.player;if(p.inv<=0||Math.floor(p.inv*12)%2===0){ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle='#263b5c';ctx.fillRect(-13,-7,26,18);ctx.fillStyle='#d6b68b';ctx.fillRect(-10,-15,20,13);ctx.fillStyle='#9e4b35';ctx.fillRect(-11,-19,22,7);ctx.fillStyle='#dce4bd';ctx.fillRect(-5,-5,10,13);ctx.fillStyle='#2c2b22';ctx.fillRect(-12,10,8,6);ctx.fillRect(4,10,8,6);ctx.fillStyle='#1a1a18';ctx.fillRect(p.dir==='left'||p.dir==='right'? (p.dir==='left'?-16:12):-5,p.dir==='down'?14:-8,p.dir==='left'||p.dir==='right'?4:10,p.dir==='down'?4:10);ctx.restore()}
-  for(const s of game.slashes){ctx.save();ctx.globalAlpha=Math.min(1,s.t/.18);ctx.translate(p.x,p.y);ctx.rotate(s.dir==='right'?0:s.dir==='down'?Math.PI/2:s.dir==='left'?Math.PI:-Math.PI/2);ctx.strokeStyle='#fff7b0';ctx.lineWidth=8;ctx.beginPath();ctx.arc(0,0,38,-.7,.7);ctx.stroke();ctx.restore()}
-  ctx.restore();
-  pixelRect(24,20,912,40,'rgba(10,12,12,.72)');for(let i=0;i<6;i++)heart(40+i*18,32,i<p.hp);
-  ctx.fillStyle='#f4edca';ctx.font='bold 18px Georgia';ctx.fillText(game.hasKey?'KEY 1':'FIND THE KEY',730,47);
-  if(game.boss.active&&!game.boss.dead){ctx.fillStyle='#21191b';ctx.fillRect(365,562,230,20);ctx.fillStyle='#b94a50';ctx.fillRect(369,566,222*(game.boss.hp/8),12)}
-  if(game.state==='won'||game.state==='lost'){ctx.fillStyle='rgba(10,12,14,.78)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#f4edca';ctx.font='bold 72px Georgia';ctx.fillText(game.state==='won'?'DUNGEON CLEARED':'YOU FELL',480,270);ctx.font='22px Georgia';ctx.fillStyle='#d9ca9a';ctx.fillText(game.state==='won'?'The guardian is defeated.':'The dungeon claims another hero.',480,320);ctx.fillStyle='#f4edca';ctx.font='bold 26px Georgia';ctx.fillText('PRESS Z / ENTER / SPACE',480,390);ctx.textAlign='left'}
-}
-function loop(t){if(!loop.last)loop.last=t;const dt=Math.min(.033,(t-loop.last)/1000);loop.last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js';
+const $=s=>document.querySelector(s),hud={count:$('#itemCount'),coins:$('#coins'),quest:$('#questText'),notice:$('#notice')};
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc1bb);scene.fog=new THREE.Fog(0x9bc1bb,24,82);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9f4ef,0x506c45,2.1));const sun=new THREE.DirectionalLight(0xfff1b8,2.4);sun.position.set(-25,35,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=sun.shadow.camera.bottom=-45;sun.shadow.camera.right=sun.shadow.camera.top=45;scene.add(sun);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.82});
+const ground=new THREE.Mesh(new THREE.CircleGeometry(75,64),mat(0x668f4e));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// Roads and pathways
+for(let i=-3;i<=3;i++){const r=new THREE.Mesh(new THREE.BoxGeometry(5,.05,150),mat(0xb4a16d));r.position.set(i*18,0.02,0);r.receiveShadow=true;scene.add(r)}
+for(let i=-3;i<=3;i++){const r=new THREE.Mesh(new THREE.BoxGeometry(150,.04,4),mat(0xb4a16d));r.position.set(0,.03,i*18);r.receiveShadow=true;scene.add(r)}
+// Props
+const items=[],trees=[];
+function cylinder(r,h,c,x,z){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.05,h,8),mat(c));m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m}
+function addTree(x,z,s=1){cylinder(.38*s,2.2*s,0x5a3c25,x,z);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.8*s,4*s,7),mat(0x3d7545));crown.position.set(x,3.7*s,z);crown.castShadow=true;scene.add(crown);trees.push(crown)}
+[[-18,-18],[18,-18],[-36,10],[36,12],[-20,28],[22,32],[-48,-28],[48,-32],[-58,20],[58,24],[-5,-40],[8,42]].forEach(p=>addTree(p[0],p[1],.8+Math.random()*.45));
+// cottage
+function addHouse(){const x=-34,z=-29;const base=new THREE.Mesh(new THREE.BoxGeometry(12,6,10),mat(0xb89d72));base.position.set(x,3,z);base.castShadow=true;scene.add(base);const roof=new THREE.Mesh(new THREE.ConeGeometry(9,5,4),mat(0x704a36));roof.position.set(x,8,z);roof.rotation.y=Math.PI/4;roof.scale.z=.75;roof.castShadow=true;scene.add(roof);const door=new THREE.Mesh(new THREE.BoxGeometry(2.5,4,.15),mat(0x55362a));door.position.set(x,2,z+5.05);scene.add(door);const sign=new THREE.Mesh(new THREE.BoxGeometry(3,.8,.12),mat(0xe1c173));sign.position.set(x+5,5.4,z+5.2);scene.add(sign)}addHouse();
+// pond
+const pond=new THREE.Mesh(new THREE.CylinderGeometry(9,10,.45,32),mat(0x5e9a9a));pond.position.set(38,.08,-7);pond.receiveShadow=true;scene.add(pond);
+// stones and flowers
+for(let i=0;i<35;i++){const a=Math.random()*Math.PI*2,d=12+Math.random()*52,x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.hypot(x-38,z+7)<11||Math.hypot(x+34,z+29)<13)continue;const flower=new THREE.Mesh(new THREE.SphereGeometry(.12,5,5),mat(i%3?0xf2d84c:0xdd6a78));flower.position.set(x,.18,z);scene.add(flower)}
+// Item type: compass shards
+const shardPositions=[[0,-10],[25,23],[-18,32]];
+shardPositions.forEach((p,i)=>{const g=new THREE.Group();const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.75,0),new THREE.MeshStandardMaterial({color:i===0?0xffd75a:i===1?0x74d7dc:0xf0a45d,emissive:0x553300,roughness:.35,metalness:.3}));gem.castShadow=true;g.add(gem);const ring=new THREE.Mesh(new THREE.TorusGeometry(.95,.08,8,24),mat(0xddd7a3));ring.rotation.x=Math.PI/2;g.add(ring);g.position.set(p[0],1.5,p[1]);g.userData.item=true;scene.add(g);items.push(g)});
+// shrine / objective
+const shrine=new THREE.Mesh(new THREE.CylinderGeometry(3,4,2.2,8),mat(0xaaa68c));shrine.position.set(-12,.1,44);shrine.castShadow=true;scene.add(shrine);const shrineGem=new THREE.Mesh(new THREE.OctahedronGeometry(1.2),new THREE.MeshStandardMaterial({color:0xbfd9cf,emissive:0x18372f}));shrineGem.position.set(-12,3,44);scene.add(shrineGem);
+// character
+const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.1,4,8),mat(0x315c52));body.position.y=1.35;body.castShadow=true;player.add(body);const pack=new THREE.Mesh(new THREE.BoxGeometry(.9,.8,.35),mat(0x9a633a));pack.position.set(0,1.35,-.52);player.add(pack);const head=new THREE.Mesh(new THREE.SphereGeometry(.48,12,8),mat(0xdcae7c));head.position.y=2.45;head.castShadow=true;player.add(head);const hat=new THREE.Mesh(new THREE.CylinderGeometry(.68,.68,.12,12),mat(0xb57c42));hat.position.y=2.82;player.add(hat);scene.add(player);player.position.set(0,0,0);
+const keys={},touchMove={x:0,y:0};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let coins=0,collected=0,angle=Math.PI,yaw=0,last=performance.now(),noticeTimer;
+function notice(t){hud.notice.textContent=t;hud.notice.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>hud.notice.classList.remove('show'),1800)}
+function interact(){let target=null,near=99;items.forEach((it,i)=>{if(it.visible){const d=player.position.distanceTo(it.position);if(d<2.6&&d<near){near=d;target=i}}});if(target!==null){items[target].visible=false;collected++;coins+=25;hud.count.textContent=`${collected} / 3 ITEMS`;hud.coins.textContent=coins;if(collected===3){hud.quest.textContent='Return the shards to the hill shrine';notice('All shards found — reach the hill shrine')}else notice('Compass shard recovered')}else if(collected===3&&player.position.distanceTo(new THREE.Vector3(-12,0,44))<6){hud.quest.textContent='The frontier is restored';notice('SHRINE RESTORED — Frontier complete');collected=4}}
+const action=$('#action');action.addEventListener('pointerdown',e=>{e.preventDefault();interact()});
+// desktop pointer look
+let dragging=false,lastX=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0){dragging=true;lastX=e.clientX}});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(dragging){yaw-= (e.clientX-lastX)*.004;lastX=e.clientX}});addEventListener('keydown',e=>{if(e.key==='e'||e.key==='E'||e.key===' ')interact()});
+// mobile stick
+const stick=$('#stick'),knob=$('#knob');let activeStick=null;stick.addEventListener('pointerdown',e=>{activeStick=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===activeStick)moveStick(e)});function endStick(e){if(e.pointerId===activeStick){activeStick=null;touchMove.x=touchMove.y=0;knob.style.transform='translate(0,0)'}}stick.addEventListener('pointerup',endStick);stick.addEventListener('pointercancel',endStick);
+function moveStick(e){const r=stick.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),l=Math.hypot(x,y)||1,d=Math.min(24,l);touchMove.x=x/l*touchMoveStrength(d/l);touchMove.y=y/l*touchMoveStrength(d/l);knob.style.transform=`translate(${touchMove.x*24}px,${touchMove.y*24}px)`}function touchMoveStrength(v){return v}
+// camera touch look
+let lookTouch=null,lastLook=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){lookTouch=e.pointerId;lastLook=e.clientX}});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===lookTouch){yaw-= (e.clientX-lastLook)*.004;lastLook=e.clientX}});renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId===lookTouch)lookTouch=null});
+function animate(now){const dt=Math.min(.033,(now-last)/1000);last=now;let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+touchMove.x,my=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-touchMove.y;
+  const len=Math.hypot(mx,my);if(len>.08){mx/=len;my/=len;const sp=7.2;const dx=mx*Math.cos(yaw)-my*Math.sin(yaw),dz=mx*Math.sin(yaw)+my*Math.cos(yaw);player.position.x+=dx*sp*dt;player.position.z+=dz*sp*dt;player.position.x=Math.max(-64,Math.min(64,player.position.x));player.position.z=Math.max(-64,Math.min(64,player.position.z));player.rotation.y=Math.atan2(dx,dz)}
+  items.forEach((it,i)=>{if(it.visible){it.rotation.y+=dt*.8;it.position.y=1.5+Math.sin(now*.003+i)*.22}});shrineGem.rotation.y+=dt*.5;
+  const targetYaw=yaw;const dist=10;const cp=new THREE.Vector3(player.position.x+Math.sin(targetYaw)*dist,7.5,player.position.z+Math.cos(targetYaw)*dist);camera.position.lerp(cp,.08);camera.lookAt(player.position.x,1.5,player.position.z);angle+=dt*.05;renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);

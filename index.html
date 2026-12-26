@@ -1,17 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <title>One-Room Dungeon</title>
-  <style>
-    :html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151a;color:#f7edc5;font-family:Georgia,"Times New Roman",serif;touch-action:none}
-    body{display:grid;place-items:center}
-    canvas{image-rendering:pixelated;image-rendering:crisp-edges;width:min(100vw,calc(100vh * 16/10));height:min(100vh,calc(100vw * 10/16));max-height:100vh}
-  </style>
-</head>
-<body>
-  <canvas id="game" width="960" height="600" aria-label="One room dungeon game"></canvas>
-  <script src="game.js"></script>
-</body>
-</html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Verdant Frontier</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#9bc1bb;font-family:Trebuchet MS,Arial,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%}#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 3px #1a3b32}#brand{position:absolute;left:24px;top:18px;font-size:14px;font-weight:900;letter-spacing:3px;text-transform:uppercase}#brand b{display:block;font-size:28px;letter-spacing:1px}#stats{position:absolute;right:20px;top:18px;text-align:right}.pill{display:inline-flex;align-items:center;gap:8px;margin-left:8px;padding:8px 12px;border:1px solid rgba(255,255,255,.35);border-radius:22px;background:rgba(20,54,43,.55);backdrop-filter:blur(4px);font-weight:bold}.dot{width:10px;height:10px;border-radius:50%;background:#79d36b;box-shadow:0 0 8px #79d36b}#quest{position:absolute;left:24px;bottom:24px;max-width:330px;padding:14px 18px;border-left:4px solid #ffd65c;border-radius:4px;background:rgba(20,54,43,.78)}#quest small{display:block;margin-bottom:5px;color:#ffd65c;font-weight:900;letter-spacing:1px}#notice{position:absolute;left:50%;top:18%;transform:translate(-50%,-20px);padding:12px 20px;border-radius:20px;background:rgba(18,48,39,.9);font-weight:bold;opacity:0;transition:.25s}#notice.show{opacity:1;transform:translate(-50%,0)}#cross{position:absolute;left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%);border:1px solid rgba(255,255,255,.8);border-radius:50%}#touch{position:fixed;inset:0;display:none;pointer-events:none}#stick,#action{position:absolute;pointer-events:auto;border:2px solid rgba(255,255,255,.45);border-radius:50%;background:rgba(20,54,43,.25)}#stick{width:92px;height:92px;left:24px;bottom:28px}#knob{position:absolute;width:42px;height:42px;left:23px;top:23px;border-radius:50%;background:rgba(255,255,255,.75)}#action{width:78px;height:78px;right:28px;bottom:34px;display:grid;place-items:center;color:white;font-weight:bold;font-size:13px}@media(pointer:coarse){#touch{display:block}#quest{bottom:130px}}
+</style>
+</head><body>
+<div id="hud"><div id="brand">Verdant<b>Frontier</b></div><div id="stats"><span class="pill"><i class="dot"></i><span id="itemCount">0 / 3 ITEMS</span></span><span class="pill">◈ <span id="coins">0</span></span></div><div id="cross"></div><div id="quest"><small>CURRENT OBJECTIVE</small><span id="questText">Explore the meadow and find 3 lost compass shards</span></div><div id="notice"></div></div>
+<div id="touch"><div id="stick"><div id="knob"></div></div><div id="action">INTERACT</div></div>
+<script type="module" src="game.js"></script>
+</body></html>
