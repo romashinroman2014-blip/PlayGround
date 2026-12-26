@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>One-Room Dungeon</title>
+  <style>
+    :html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151a;color:#f7edc5;font-family:Georgia,"Times New Roman",serif;touch-action:none}
+    body{display:grid;place-items:center}
+    canvas{image-rendering:pixelated;image-rendering:crisp-edges;width:min(100vw,calc(100vh * 16/10));height:min(100vh,calc(100vw * 10/16));max-height:100vh}
+  </style>
+</head>
+<body>
+  <canvas id="game" width="960" height="600" aria-label="One room dungeon game"></canvas>
+  <script src="game.js"></script>
+</body>
+</html>
