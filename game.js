@@ -28,10 +28,26 @@ const shrine=new THREE.Mesh(new THREE.CylinderGeometry(3,4,2.2,8),mat(0xaaa68c))
 // character
 const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.1,4,8),mat(0x315c52));body.position.y=1.35;body.castShadow=true;player.add(body);const pack=new THREE.Mesh(new THREE.BoxGeometry(.9,.8,.35),mat(0x9a633a));pack.position.set(0,1.35,-.52);player.add(pack);const head=new THREE.Mesh(new THREE.SphereGeometry(.48,12,8),mat(0xdcae7c));head.position.y=2.45;head.castShadow=true;player.add(head);const hat=new THREE.Mesh(new THREE.CylinderGeometry(.68,.68,.12,12),mat(0xb57c42));hat.position.y=2.82;player.add(hat);scene.add(player);player.position.set(0,0,0);
 const keys={},touchMove={x:0,y:0};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let coins=0,collected=0,angle=Math.PI,yaw=0,last=performance.now(),noticeTimer;
+let coins=0,collected=0,angle=Math.PI,yaw=0,last=performance.now(),noticeTimer,completed=false;
 function notice(t){hud.notice.textContent=t;hud.notice.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>hud.notice.classList.remove('show'),1800)}
-function interact(){let target=null,near=99;items.forEach((it,i)=>{if(it.visible){const d=player.position.distanceTo(it.position);if(d<2.6&&d<near){near=d;target=i}}});if(target!==null){items[target].visible=false;collected++;coins+=25;hud.count.textContent=`${collected} / 3 ITEMS`;hud.coins.textContent=coins;if(collected===3){hud.quest.textContent='Return the shards to the hill shrine';notice('All shards found — reach the hill shrine')}else notice('Compass shard recovered')}else if(collected===3&&player.position.distanceTo(new THREE.Vector3(-12,0,44))<6){hud.quest.textContent='The frontier is restored';notice('SHRINE RESTORED — Frontier complete');collected=4}}
+function interact(){
+  if(completed)return;
+  let target=null,near=99;
+  items.forEach((it,i)=>{if(it.visible){const d=player.position.distanceTo(it.position);if(d<2.6&&d<near){near=d;target=i}}});
+  if(target!==null){
+    items[target].visible=false;collected++;coins+=25;
+    hud.count.textContent=`${collected} / 3 ITEMS`;hud.coins.textContent=coins;
+    if(collected===3){hud.quest.textContent='Return the shards to the hill shrine';notice('All shards found — reach the hill shrine')}
+    else notice('Compass shard recovered');
+  }else if(collected===3&&player.position.distanceTo(new THREE.Vector3(-12,0,44))<6){
+    completed=true;coins+=100;hud.coins.textContent=coins;
+    hud.quest.textContent='The frontier is restored';notice('SHRINE RESTORED — Frontier complete');
+    shrineGem.scale.setScalar(1.8);shrineGem.material.emissive.setHex(0xffd75a);
+    document.querySelector('#completion').classList.add('show');
+  }
+}
 const action=$('#action');action.addEventListener('pointerdown',e=>{e.preventDefault();interact()});
+document.querySelector('#restart').addEventListener('click',()=>location.reload());
 // desktop pointer look
 let dragging=false,lastX=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0){dragging=true;lastX=e.clientX}});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(dragging){yaw-= (e.clientX-lastX)*.004;lastX=e.clientX}});addEventListener('keydown',e=>{if(e.key==='e'||e.key==='E'||e.key===' ')interact()});
 // mobile stick
